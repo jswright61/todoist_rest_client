@@ -4,14 +4,16 @@ A Ruby client for the [Todoist API](https://developer.todoist.com/rest/v2/). Wra
 
 ## Installation
 
+The gem is published as `todoist_rest_client` (the `todoist_client` name was already taken on RubyGems.org), but the library itself is still required as `todoist_client`.
+
 In your Gemfile:
 
 ```ruby
-gem "todoist_client"
+gem "todoist_rest_client"
 ```
 
 ```
-gem install todoist_client
+gem install todoist_rest_client
 ```
 
 ## Setup

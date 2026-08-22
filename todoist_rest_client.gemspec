@@ -1,7 +1,7 @@
 require_relative "lib/todoist_client/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "todoist_client"
+  spec.name = "todoist_rest_client"
   spec.version = TodoistClient::VERSION
   spec.authors = ["Scott Wright"]
   spec.email = ["scott@wrightzone.com"]
