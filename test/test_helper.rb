@@ -1,2 +1,2 @@
 require "minitest/autorun"
-require "todoist_client"
+require "todoist_rest_client"

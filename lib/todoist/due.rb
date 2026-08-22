@@ -30,12 +30,12 @@ class Todoist
 
     def bump
       if string.blank?
-        TodoistClient.logger.error { "You can only bump recurring tasks" }
+        TodoistRestClient.logger.error { "You can only bump recurring tasks" }
         return nil
       end
       mm = string.match(RECURRING_REGEX)
       unless mm
-        TodoistClient.logger.error { "Cannot parse the string of this due obj: #{string}" }
+        TodoistRestClient.logger.error { "Cannot parse the string of this due obj: #{string}" }
         return nil
       end
       hours = mm[1].to_i * HOURS_PER_UNIT.fetch(mm[2].downcase)

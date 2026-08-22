@@ -7,7 +7,7 @@ require "date"
 require "time"
 require "rest_requestor"
 
-require_relative "todoist_client/version"
+require_relative "todoist_rest_client/version"
 require_relative "todoist/current_time"
 require_relative "todoist/struct_cleanup"
 require_relative "todoist/due"
@@ -21,7 +21,7 @@ require_relative "todoist/sync"
 require_relative "todoist/date_parser"
 require_relative "todoist/utilities"
 
-class TodoistClient
+class TodoistRestClient
   DAYS = %i[sun mon tue wed thu fri sat].freeze
   BASE = {
     rest: {v1: "https://api.todoist.com/api/v1/", legacy: "https://api.todoist.com/rest/v2/"},

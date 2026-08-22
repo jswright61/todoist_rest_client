@@ -1,10 +1,8 @@
-# TodoistClient
+# TodoistRestClient
 
 A Ruby client for the [Todoist API](https://developer.todoist.com/rest/v2/). Wraps the REST v1 and Sync v9 APIs with rich domain objects for tasks, projects, labels, sections, and comments.
 
 ## Installation
-
-The gem is published as `todoist_rest_client` (the `todoist_client` name was already taken on RubyGems.org), but the library itself is still required as `todoist_client`.
 
 In your Gemfile:
 
@@ -19,9 +17,9 @@ gem install todoist_rest_client
 ## Setup
 
 ```ruby
-require "todoist_client"
+require "todoist_rest_client"
 
-td = TodoistClient.new(ENV["TODOIST_TOKEN"])
+td = TodoistRestClient.new(ENV["TODOIST_TOKEN"])
 ```
 
 The token is required. Retrieve it from [Todoist integrations settings](https://app.todoist.com/app/settings/integrations/developer).
@@ -31,7 +29,7 @@ The token is required. Retrieve it from [Todoist integrations settings](https://
 Defaults to stdout. Override before or after initialization:
 
 ```ruby
-TodoistClient.logger = Logger.new("log/todoist.log")
+TodoistRestClient.logger = Logger.new("log/todoist.log")
 ```
 
 ### Time zone

@@ -2,11 +2,11 @@
 # frozen_string_literal: true
 
 require "bundler/setup"
-require "todoist_client"
+require "todoist_rest_client"
 require "pry"
 
 token = ENV["TODOIST_TOKEN"] || raise("Set TODOIST_TOKEN env var")
-$td = TodoistClient.new(token)
+$td = TodoistRestClient.new(token)
 
-puts "TodoistClient loaded. Use $td to interact with the API."
+puts "TodoistRestClient loaded. Use $td to interact with the API."
 Pry.start
