@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
 
   spec.summary = "A Ruby client for the Todoist API"
   spec.description = "Wraps the Todoist REST v1 and Sync v9 APIs with typed domain objects for tasks, projects, labels, sections, and comments, plus scheduling helpers for spreading tasks across days and numbered projects."
-  spec.homepage = "https://codeberg.org/jswright61/todoist_client"
+  spec.homepage = "https://codeberg.org/jswright61/todoist_rest_client"
   spec.license = "MIT"
 
   spec.required_ruby_version = ">= 3.1"
