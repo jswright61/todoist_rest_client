@@ -57,7 +57,9 @@ class Todoist
       args[:jsw_properties] = {}
       if (jsw_properties_match = args["description"].match(/(.*)```\s*~~~begin_yaml~~~\s*(.*)\s*~~~end_yaml~~~\s*```(.*)/m))
         @desc = [jsw_properties_match[1], jsw_properties_match[3]]
-        args[:jsw_properties] = YAML.safe_load(jsw_properties_match[2])
+        # properties_string writes jsw_properties with symbol keys (and values like Time),
+        # so reading them back needs those classes permitted.
+        args[:jsw_properties] = YAML.safe_load(jsw_properties_match[2], permitted_classes: [Symbol, Time, Date], aliases: true)
         if args[:jsw_properties].is_a?(Hash)
           args[:jsw_properties].deep_symbolize_keys!
         end
