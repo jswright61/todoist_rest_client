@@ -33,7 +33,9 @@ class TodoistRestClient
     attr_writer :logger
 
     def logger
-      @logger ||= Logger.new($stdout)
+      # info, not Logger's default debug: a library shouldn't chatter on stdout (callers
+      # running from cron get every line mailed to them).
+      @logger ||= Logger.new($stdout, level: :info)
     end
   end
 
@@ -62,7 +64,7 @@ class TodoistRestClient
       req = api_rest_request(path, verb, q_params:, j_params:, retries:, version: :v1, **kwparams)
       q_params[:cursor] = req["next_cursor"]
       @paged_reqs << req
-      puts "Path: #{path}, (#{results.count} + #{req["results"].count}), Next Cursor: [#{req["next_cursor"]}]"
+      self.class.logger.debug { "Path: #{path}, (#{results.count} + #{req["results"].count}), Next Cursor: [#{req["next_cursor"]}]" }
       results += req["results"]
       @stats_paginated << {path:, count: results.count, cursor: req["next_cursor"], last_id: results.last&.dig("id")}
       break if req["next_cursor"].blank?

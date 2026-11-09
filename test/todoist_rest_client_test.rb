@@ -15,6 +15,26 @@ class TodoistRestClientTest < Minitest::Test
     assert_instance_of Logger, TodoistRestClient.logger
   end
 
+  def test_default_logger_skips_debug
+    TodoistRestClient.instance_variable_set(:@logger, nil)
+    assert_equal Logger::INFO, TodoistRestClient.logger.level
+  ensure
+    TodoistRestClient.instance_variable_set(:@logger, nil)
+  end
+
+  def test_paginated_request_prints_nothing
+    client = TodoistRestClient.new("mytoken")
+    pages = [{"results" => [{"id" => "1"}], "next_cursor" => "c2"}, {"results" => [{"id" => "2"}], "next_cursor" => nil}]
+    client.define_singleton_method(:api_rest_request) { |*_args, **_kwargs| pages.shift }
+    TodoistRestClient.instance_variable_set(:@logger, nil)
+
+    results = nil
+    assert_output("", "") { results = client.paginated_request("tasks") }
+    assert_equal %w[1 2], results.map { |r| r["id"] }
+  ensure
+    TodoistRestClient.instance_variable_set(:@logger, nil)
+  end
+
   def test_custom_logger
     custom = Logger.new(StringIO.new)
     TodoistRestClient.logger = custom
