@@ -72,6 +72,15 @@ class ApiStructTest < Minitest::Test
     assert_equal [], sync.jsw_ignored_keys
   end
 
+  def test_comment_knows_whether_it_has_an_attachment
+    with = Todoist::Comment.from_api({"id" => "1", "file_attachment" => {"file_name" => "a.png"}})
+    without = Todoist::Comment.from_api({"id" => "1"})
+    null_attachment = Todoist::Comment.from_api({"id" => "1", "file_attachment" => nil})
+    built_bare = Todoist::Comment.new(id: "1")
+    assert_equal [true, false, false, false], [with, without, null_attachment, built_bare].map(&:file_attachment?)
+    assert_equal [true, false], [with, without].map(&:attachment?)
+  end
+
   def test_due_keeps_the_original_date_string
     assert_equal "2026-11-24T09:00:00Z", Todoist::Due.from_api({"date" => "2026-11-24T09:00:00Z"}).orig_date_str
   end

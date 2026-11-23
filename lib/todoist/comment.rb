@@ -24,7 +24,7 @@ class Todoist
     alias_method :task_id, :item_id
 
     def file_attachment?
-      file_attachment.blank?
+      file_attachment.present?
     end
 
     def deleted?
