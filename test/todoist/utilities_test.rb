@@ -54,6 +54,22 @@ class UtilitiesTest < Minitest::Test
     assert_equal "ev mon ending 2026-12-31", result
   end
 
+  def test_preserves_starting_date
+    assert_equal "ev day starting dec 1", normalize("every day starting dec 1")
+    assert_equal "ev day at 14:30 starting dec 1 ending dec 31", normalize("every day at 14:30 starting dec 1 ending dec 31")
+  end
+
+  def test_separates_times_in_any_format
+    assert_equal "ev mon at 9am", normalize("every monday 9am")
+    assert_equal "ev mon at 9:30 pm", normalize("every monday at 9:30 pm")
+    assert_equal "ev mon at 9:00", normalize("every monday at 9:00")
+  end
+
+  def test_keeps_ordinal_weekdays
+    assert_equal "ev 2nd mon", normalize("every 2nd monday")
+    assert_nil normalize("ev 2nd mon")
+  end
+
   def test_raises_on_unrecognized_string
     assert_raises(ArgumentError) { normalize("tomorrow") }
   end

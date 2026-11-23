@@ -18,7 +18,6 @@ require_relative "todoist/section"
 require_relative "todoist/project"
 require_relative "todoist/task"
 require_relative "todoist/sync"
-require_relative "todoist/date_parser"
 require_relative "todoist/utilities"
 
 class TodoistRestClient

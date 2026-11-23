@@ -12,20 +12,22 @@ class RecurringRegexTest < Minitest::Test
     "ev day", "every day", "every hour", "ev 2 hours", "ev 45 minutes", "every 2 weeks",
     "ev 35 days", "ev 6 months", "every year",
     "ev 1", "ev 15", "ev 31", "every 15th", "every 1st", "ev 22nd", "ev 3rd",
-    "ev 3 days at 09:00", "ev 15 at 9:00", "ev day 9am", "ev 15 starting dec 1", "ev 3 days ending 2026-12-31"
+    "ev 3 days at 09:00", "ev 15 at 9:00", "ev day 9am", "ev day at 9:30 pm", "ev 15 starting dec 1",
+    "ev 3 days ending 2026-12-31", "ev day at 14:30 starting dec 1 ending dec 31"
   ].freeze
 
   REJECTED = [
     "ev 0", "ev 32", "ev 35", "ev 100", "every 15 jun", "ev mon", "every other day",
-    "ev 3 fortnights", "daily", "tomorrow", "", "remind me every 3 days", "ev 3dayz"
+    "ev 3 fortnights", "daily", "tomorrow", "", "remind me every 3 days", "ev 3dayz", "every evening",
+    "ev 3 days, mon", "ev 35 at 9am"
   ].freeze
 
   def test_accepts_every_form_todoist_accepts
-    ACCEPTED.each { |s| assert_match Todoist::RECURRING_REGEX, s }
+    ACCEPTED.each { |s| assert Todoist::Due.interval(s), "#{s.inspect} should be accepted" }
   end
 
   def test_rejects_non_recurrences_and_days_past_31
-    REJECTED.each { |s| refute_match Todoist::RECURRING_REGEX, s }
+    REJECTED.each { |s| refute Todoist::Due.interval(s), "#{s.inspect} should be rejected" }
   end
 
   # Acceptable and preferred style must agree: normalizing an accepted string to the
@@ -33,13 +35,19 @@ class RecurringRegexTest < Minitest::Test
   def test_preferred_style_of_every_accepted_string_is_accepted
     ACCEPTED.each do |s|
       preferred = Todoist::Utilities.normalize_due_string(s) || s.downcase
-      assert_match Todoist::RECURRING_REGEX, preferred, "#{s.inspect} normalizes to #{preferred.inspect}"
+      assert Todoist::Due.interval(preferred), "#{s.inspect} normalizes to #{preferred.inspect}"
     end
   end
 
   def test_ordinals_normalize_to_bare_day_of_month
     assert_equal "ev 15", Todoist::Utilities.normalize_due_string("every 15th")
     assert_nil Todoist::Utilities.normalize_due_string("ev 15")
+  end
+
+  def test_interval_reads_the_dates_part
+    mm = Todoist::Due.interval("every 3 days at 9am ending dec 31")
+    assert_equal ["3", "day"], [mm[:num], mm[:unit]]
+    assert_equal "15", Todoist::Due.interval("every 15th starting dec 1")[:day_of_month]
   end
 
   def test_bump_day_of_month_moves_to_its_next_occurrence

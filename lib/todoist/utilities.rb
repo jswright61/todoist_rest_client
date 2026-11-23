@@ -5,24 +5,10 @@ class Todoist
     MON_FIRST_REGEX = /(?<mon>#{mon_opts})\s+(?<day>\d{1,2})(?:(?:st\b)|(?:nd\b)|(?:rd\b)|(?:th\b))?/
     MON_LAST_REGEX = /(?<day>\d{1,2})(?:(?:st\b)|(?:nd\b)|(?:rd\b)|(?:th\b))?\s+(?<mon>#{mon_opts})/
     DOW_REGEX = /(?<dow>(?:#{dow_opts})s?)/
-    DUE_REGEX = %r{
-        ^ # start of line
-        \s*\bev(?:ery)? # ev or every
-        (?<bang>!)? # possible bang in group bang
-        \s+
-        (?<dates>.*?) # dates in group dates
-        \s*
-        (?:\bat)?\s* # optional keyword at
-        (?<time>\b\d\d:\d\d\b)?\s* # optional time in group time
-        (?:(?:\bstarting)\s+(?<start_date>.*?))?\s* # optional starting keyword followed by starting date in group starting
-        (?:(?:\bending)\s+(?<end_date>.*?))?\s* # optional ending keyword followed by ending date in group ending
-        $ # end of line
-        }xi
-    ORDINAL_REGEX = /\b(\d+) # first capture group which is a string of digits
-      ( # start of 2nd capture group
-      (?:st\b)|(?:nd\b)|(?:rd\b)|(?:th\b) # a series of anonymous capture groups of two letters
-                                          # any of these letter pairs will match
-    )/x
+    # An ordinal day ("15th"), captured as its number. One followed by a weekday ("2nd mon",
+    # the second Monday of the month) is left alone, since dropping its suffix changes the
+    # meaning.
+    ORDINAL_REGEX = /\b(\d+)(?:st|nd|rd|th)\b(?!\s+(?:#{dow_opts})\b)/
 
     class << self
       def normalize_due_string(orig_due_string)
@@ -53,6 +39,7 @@ class Todoist
         end
         new_due = "ev#{mm[:bang]} #{new_dates}"
         new_due += " at #{mm[:time]}" if mm[:time]
+        new_due += " starting #{mm[:start_date]}" if mm[:start_date]
         new_due += " ending #{mm[:end_date]}" if mm[:end_date]
         if new_due != orig_due_string
           new_due.strip

@@ -1,20 +1,33 @@
 class Todoist
-  # The recurrences Due#bump understands. It accepts every form Todoist accepts, not just
-  # the preferred style: "every" or "ev", "every!", singular or plural units, a bare unit
-  # ("every day"), and ordinals ("every 15th"). Utilities.normalize_due_string rewrites
-  # these to the preferred style ("ev 3 days", "ev day", "ev 15").
+  # The one grammar for a recurring due string, splitting it into its parts:
+  #
+  #   "every! mon, fri at 9am starting dec 1 ending dec 31"
+  #    bang: "!"  dates: "mon, fri"  time: "9am"  start_date: "dec 1"  end_date: "dec 31"
+  #
+  # It accepts every form Todoist accepts, not just the preferred style: "every" or "ev",
+  # any date wording, and times as 09:00, 9:00, 9am or 9:30 pm, with or without "at".
+  # Utilities.normalize_due_string rewrites a string to the preferred style; Due.interval
+  # decides whether bump can calculate from its dates.
+  DUE_REGEX = /
+    \A\s*ev(?:ery)?(?<bang>!)?\s+
+    (?<dates>.+?)
+    (?:\s+(?:at\s+)?(?<time>\d{1,2}(?::\d\d)?\s*[ap]m|\d{1,2}:\d\d))?
+    (?:\s+starting\s+(?<start_date>.+?))?
+    (?:\s+ending\s+(?<end_date>.+?))?
+    \s*\z
+  /xi
+
+  # The dates of a recurrence Due#bump can calculate: an interval (singular or plural,
+  # with the count optional: "3 days", "day") or a day of the month ("15", "15th").
   #
   # "ev n" with no unit means day n of every month, so only 1-31 match; "ev 35" is almost
   # certainly "ev 35 days" with the unit left off, and is rejected.
-  RECURRING_REGEX = /
-    \A\s*ev(?:ery)?!?\s+
-    (?:
-      (?:(?<num>\d+)\s+)?(?<unit>minute|hour|day|week|month|year)s?\b  # ev 3 days, ev day
+  INTERVAL_REGEX = /
+    \A(?:
+      (?:(?<num>\d+)\s+)?(?<unit>minute|hour|day|week|month|year)s?
     |
-      (?<day_of_month>3[01]|[12]\d|[1-9])(?:st|nd|rd|th)?\b            # ev 15, every 15th
-    )
-    (?:\s+(?:at\b|starting\b|ending\b|\d{1,2}(?::\d\d)?\s*[ap]m\b|\d{1,2}:\d\d\b).*)?  # time and date-range clauses
-    \s*\z
+      (?<day_of_month>3[01]|[12]\d|[1-9])(?:st|nd|rd|th)?
+    )\z
   /xi
   HOURS_PER_UNIT = {"minute" => 1 / 60.0, "hour" => 1.0, "day" => 24.0, "week" => 24.0 * 7, "month" => 24.0 * 30, "year" => 24.0 * 365.25}.freeze
 
@@ -26,6 +39,13 @@ class Todoist
     def self.prepare(attrs)
       attrs[:date_obj] = parse_date(attrs[:date])
       attrs
+    end
+
+    # The interval or day of month in a due string's dates, as INTERVAL_REGEX MatchData,
+    # or nil when bump can't calculate from it.
+    def self.interval(string)
+      parts = string.to_s.match(DUE_REGEX)
+      parts && parts[:dates].match(INTERVAL_REGEX)
     end
 
     # A UTC Time for a date with a time of day, a Date for one without, nil for none.
@@ -50,7 +70,7 @@ class Todoist
         TodoistRestClient.logger.error { "You can only bump recurring tasks" }
         return nil
       end
-      mm = string.match(RECURRING_REGEX)
+      mm = Due.interval(string)
       unless mm
         TodoistRestClient.logger.error { "Cannot parse the string of this due obj: #{string}" }
         return nil
@@ -111,12 +131,6 @@ class Todoist
 
     def recurring?
       is_recurring.present?
-    end
-
-    def parse_due
-      regex = /^(?:ev(?:ery)?(?<bang>!)?)\s+(?<dates>.+?)(?:\s+(?:at\s+)?(?<time>\d{1,2}(?::\d{1,2})?))?(?:\s+starting\s+(?<starting>.+?))?(?:\s+ending\s+(?<ending>.+?))?$/i
-      date_parts = string.match(regex)
-      date_parts[:dates].split(/,\s/)
     end
 
     def time_at_next_qarter_hour(start_time = nil)
