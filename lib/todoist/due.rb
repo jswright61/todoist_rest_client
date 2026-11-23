@@ -18,26 +18,27 @@ class Todoist
   /xi
   HOURS_PER_UNIT = {"minute" => 1 / 60.0, "hour" => 1.0, "day" => 24.0, "week" => 24.0 * 7, "month" => 24.0 * 30, "year" => 24.0 * 365.25}.freeze
 
-  Due = Struct.new(:date_obj, :date, :lang, :is_recurring, :string, :timezone, keyword_init: true) do
+  Due = Struct.new(:date_obj, :date, :lang, :is_recurring, :string, :timezone) do
+    extend ApiStruct
+
     attr_accessor :orig_date_str
 
-    def initialize(*arg_hashes)
-      if arg_hashes.is_a?(Array)
-        arg_hash = arg_hashes.first
-      end
-      if arg_hash.nil?
-        super()
-        return
-      end
-      @orig_date_str = arg_hash&.dig("date").freeze
-      arg_hash[:date_obj] = if arg_hash&.dig("date").nil?
-        nil
-      elsif arg_hash&.dig("date")&.to_s&.upcase&.include?("T")
-        Time.parse(arg_hash["date"]).utc
-      else
-        Date.parse(arg_hash["date"])
-      end
-      super(arg_hash)
+    def self.prepare(attrs)
+      attrs[:date_obj] = parse_date(attrs[:date])
+      attrs
+    end
+
+    # A UTC Time for a date with a time of day, a Date for one without, nil for none.
+    def self.parse_date(date)
+      return if date.nil?
+
+      date.to_s.upcase.include?("T") ? Time.parse(date).utc : Date.parse(date)
+    end
+
+    # Keeps the date string as Todoist sent it.
+    def initialize(**)
+      super
+      @orig_date_str = date.freeze
     end
 
     def blank?

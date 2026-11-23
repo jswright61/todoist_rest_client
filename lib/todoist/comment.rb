@@ -10,16 +10,15 @@ class Todoist
     :posted_uid,
     :reactions,
     :uids_to_notify,
-    :jsw_ignored_keys,
-    keyword_init: true
+    :jsw_ignored_keys
   ) do
-    include StructCleanup
+    extend ApiStruct
 
-    def initialize(*arg_hashes)
-      args = arg_hashes.first
-      fields_to_date_time(args, %w[posted_at])
-      ignore_undefined_keys(args)
-      super
+    # The REST API calls the attachment file_attachment; the Sync API calls it attachment.
+    def self.prepare(attrs)
+      parse_times(attrs, :posted_at)
+      attrs[:file_attachment] = FileAttachment.from_api(attrs.delete(:file_attachment) || attrs.delete(:attachment))
+      attrs
     end
 
     alias_method :task_id, :item_id

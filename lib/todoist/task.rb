@@ -1,4 +1,7 @@
 class Todoist
+  # A task description's YAML properties block, with the text before and after it.
+  TASK_PROPERTIES_REGEX = /(.*)```\s*~~~begin_yaml~~~\s*(.*)\s*~~~end_yaml~~~\s*```(.*)/m
+
   Task = Struct.new(
     :id,
     :project_name,
@@ -26,22 +29,34 @@ class Todoist
     :updated_at,
     :user_id,
     :jsw_properties,
-    :jsw_ignored_keys,
-    keyword_init: true
+    :jsw_ignored_keys
   ) do
-    include StructCleanup
+    extend ApiStruct
 
-    def initialize(*arg_hashes)
-      args = arg_hashes.first
-      get_properties(args)
-      fields_to_date_time(args, %w[added_at updated_at])
-      ignore_undefined_keys(args)
-      due_to_struct(args)
-      super
+    def self.prepare(attrs)
+      parse_times(attrs, :added_at, :updated_at)
+      attrs[:due] = Due.from_api(attrs[:due])
+      attrs[:jsw_properties] = parse_properties(attrs[:description])
+      attrs
     end
 
-    def due_to_struct(args)
-      args["due"] = Due[args["due"]]
+    # The YAML properties block in a description, as a symbol-keyed hash ({} without one).
+    # properties_string writes jsw_properties with symbol keys (and values like Time), so
+    # reading them back needs those classes permitted.
+    def self.parse_properties(description)
+      mm = description.to_s.match(TASK_PROPERTIES_REGEX)
+      return {} unless mm
+
+      properties = YAML.safe_load(mm[2], permitted_classes: [Symbol, Time, Date], aliases: true)
+      properties.is_a?(Hash) ? properties.deep_symbolize_keys : properties
+    end
+
+    # Keeps the description's text around its properties block, for properties_string.
+    def initialize(**)
+      super
+      if (mm = description.to_s.match(TASK_PROPERTIES_REGEX))
+        @desc = [mm[1], mm[3]]
+      end
     end
 
     def to_h
@@ -53,17 +68,8 @@ class Todoist
       "https://todoist.com/showTask?id=#{id}"
     end
 
-    def get_properties(args)
-      args[:jsw_properties] = {}
-      if (jsw_properties_match = args["description"].match(/(.*)```\s*~~~begin_yaml~~~\s*(.*)\s*~~~end_yaml~~~\s*```(.*)/m))
-        @desc = [jsw_properties_match[1], jsw_properties_match[3]]
-        # properties_string writes jsw_properties with symbol keys (and values like Time),
-        # so reading them back needs those classes permitted.
-        args[:jsw_properties] = YAML.safe_load(jsw_properties_match[2], permitted_classes: [Symbol, Time, Date], aliases: true)
-        if args[:jsw_properties].is_a?(Hash)
-          args[:jsw_properties].deep_symbolize_keys!
-        end
-      end
+    def properties_to_desc
+      self.description = "```~~~begin_yaml~~~\n#{jsw_properties.to_yaml}~~~end_yaml~~~```"
     end
 
     def properties_string(properties = nil)

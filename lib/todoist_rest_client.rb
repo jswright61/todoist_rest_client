@@ -9,7 +9,7 @@ require "rest_requestor"
 
 require_relative "todoist_rest_client/version"
 require_relative "todoist/current_time"
-require_relative "todoist/struct_cleanup"
+require_relative "todoist/api_struct"
 require_relative "todoist/due"
 require_relative "todoist/file_attachment"
 require_relative "todoist/comment"
@@ -148,7 +148,7 @@ class TodoistRestClient
       raise ArgumentError, "You must supply #{required} to create #{item.to_s.pluralize}"
     end
     api_rtn = api_rest_request(path, :post, j_params: kwparams)
-    rtn_obj = (rtn_obj || "Todoist::#{item.to_s.camelcase}".constantize)[api_rtn]
+    rtn_obj = (rtn_obj || "Todoist::#{item.to_s.camelcase}".constantize).from_api(api_rtn)
     case item
     when :task
       (@tasks || []) << rtn_obj
@@ -187,7 +187,7 @@ class TodoistRestClient
     if !force && defined?(@labels)
       @labels
     else
-      @labels = paginated_request("labels").map { |l| Todoist::Label[l] }
+      @labels = paginated_request("labels").map { |l| Todoist::Label.from_api(l) }
     end
   end
 
@@ -253,7 +253,7 @@ class TodoistRestClient
     if !force && defined?(@projects)
       @projects
     else
-      @projects = paginated_request("projects").map { |p| Todoist::Project[p] }
+      @projects = paginated_request("projects").map { |p| Todoist::Project.from_api(p) }
     end
   end
 
@@ -307,7 +307,7 @@ class TodoistRestClient
 
   def sections(project_id = nil, force: false)
     if force || !defined?(@sections)
-      @sections = paginated_request("sections").map { |s| Todoist::Section[s] }
+      @sections = paginated_request("sections").map { |s| Todoist::Section.from_api(s) }
     end
     if project_id.nil?
       @sections
@@ -327,7 +327,7 @@ class TodoistRestClient
     if raw
       resp
     else
-      resp["results"].map { |r| Todoist::Comment[r] }
+      resp["results"].map { |r| Todoist::Comment.from_api(r) }
     end
   end
 
@@ -474,16 +474,15 @@ class TodoistRestClient
   # p_rivate
 
   def build_task(tsk)
-    tsk[:project_name] = projects.find { |p| p.id == tsk["project_id"] }&.name
-    Todoist::Task[tsk]
+    project_name = projects.find { |p| p.id == tsk["project_id"] }&.name
+    Todoist::Task.from_api(tsk.merge(project_name:))
   end
 
   def build_struct(struct, hashed_vals)
-    struct[hashed_vals]
+    struct.from_api(hashed_vals)
   end
 
   def build_comment(cmt)
-    cmt[:file_attachment] = Todoist::FileAttachment[cmt.delete("file_attachment") || cmt.delete("attachment") || {}]
-    Todoist::Comment[cmt]
+    Todoist::Comment.from_api(cmt)
   end
 end

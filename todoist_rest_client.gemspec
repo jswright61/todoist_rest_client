@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://codeberg.org/jswright61/todoist_rest_client"
   spec.license = "MIT"
 
-  spec.required_ruby_version = ">= 3.1"
+  spec.required_ruby_version = ">= 3.2"
 
   spec.files = Dir["lib/**/*", "LICENSE"]
   spec.require_paths = ["lib"]

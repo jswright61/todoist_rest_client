@@ -6,17 +6,12 @@ class Todoist
     :is_deleted,
     :is_favorite,
     :order,
-    :jsw_ignored_keys,
-    keyword_init: true
+    :jsw_ignored_keys
   ) do
-    include StructCleanup
+    extend ApiStruct
 
-    def initialize(*arg_hashes)
-      args = arg_hashes.first
-      ignore_undefined_keys(args)
-      replace_keys(args, {item_order: :order})
-      super
-    end
+    # The Sync API calls the label's order item_order.
+    def self.prepare(attrs) = rename(attrs, :item_order, :order)
 
     def deleted?
       is_deleted.present?

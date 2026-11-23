@@ -91,6 +91,13 @@ Tasks also support embedded YAML properties in the description (fenced with `~~~
 task.jsw_properties  # => { priority: :high, source: "email" }
 ```
 
+To build a struct from a raw API hash yourself, use `from_api`. It doesn't modify the hash, and it ignores fields the struct doesn't define, listing them in `jsw_ignored_keys`, so a field Todoist adds later won't raise:
+
+```ruby
+Todoist::Task.from_api({"id" => "abc123", "content" => "Buy oat milk", "new_field" => 1})
+Todoist::Task.new(id: "abc123", content: "Buy oat milk") # plain keywords, no API reshaping
+```
+
 ### Projects
 
 ```ruby

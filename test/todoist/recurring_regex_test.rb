@@ -82,7 +82,7 @@ class RecurringRegexTest < Minitest::Test
   # private
 
   def bump(string, date, today: TODAY)
-    due = Todoist::Due[{"date" => date, "is_recurring" => true, "string" => string}]
+    due = Todoist::Due.from_api({"date" => date, "is_recurring" => true, "string" => string})
     Todoist.stub(:today, today) { due.bump }
   end
 

@@ -43,6 +43,22 @@ class TodoistRestClientTest < Minitest::Test
     TodoistRestClient.instance_variable_set(:@logger, nil)
   end
 
+  def test_create_builds_the_struct_for_the_item
+    client = TodoistRestClient.new("mytoken")
+    responses = {
+      "labels" => {"id" => "9", "name" => "work", "added_later" => true},
+      "tasks" => {"id" => "7", "content" => "x", "due" => {"date" => "2026-11-24"}}
+    }
+    client.define_singleton_method(:api_rest_request) { |path, *_args, **_kwargs| responses.fetch(path) }
+
+    label = client.create(:label, name: "work")
+    task = client.create(:task, content: "x")
+    assert_instance_of Todoist::Label, label
+    assert_equal [:added_later], label.jsw_ignored_keys
+    assert_instance_of Todoist::Task, task
+    assert_equal Date.new(2026, 11, 24), task.due.date_obj
+  end
+
   def test_base_urls_defined
     assert TodoistRestClient::BASE[:rest][:v1].include?("api.todoist.com")
     assert TodoistRestClient::BASE[:sync][:v1].include?("api.todoist.com")

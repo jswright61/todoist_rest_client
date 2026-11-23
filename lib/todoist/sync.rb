@@ -29,9 +29,10 @@ class Todoist
     :user,
     :user_plan_limits,
     :user_settings,
-    :view_options,
-    keyword_init: true
+    :view_options
   ) do
+    extend ApiStruct
+
     def version
       :v9
     end

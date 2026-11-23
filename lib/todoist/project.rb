@@ -25,27 +25,20 @@ class Todoist
       :role,
       :updated_at,
       :view_style,
-      :jsw_ignored_keys,
-      keyword_init: true
+      :jsw_ignored_keys
     ) do
-      include StructCleanup
+      extend ApiStruct
 
-      def initialize(*arg_hashes)
-        args = arg_hashes.first
-        fields_to_date_time(args, %w[created_at updated_at])
-        ignore_undefined_keys(args)
-        get_root_name(args)
-        super
+      def self.prepare(attrs)
+        parse_times(attrs, :created_at, :updated_at)
+        attrs.merge(root_parts(attrs[:name]))
       end
 
-      def get_root_name(args)
-        if (m = args["name"].match(/(?<root>.*?)\s*(?<num>\d)*\s*$/))
-          args[:root_name] = m[:root].downcase
-          args[:p_num] = [m[:num].to_i, 1].max
-        else
-          args[:root_name] = args["name"]
-          args[:p_num] = 1
-        end
+      # Splits a numbered project name: "Ruby 12" is root_name "ruby", p_num 12. A name
+      # with no number is p_num 1.
+      def self.root_parts(name)
+        mm = name.to_s.match(/\A(?<root>.*?)\s*(?<num>\d+)?\s*\z/m)
+        {root_name: mm[:root].downcase, p_num: [mm[:num].to_i, 1].max}
       end
 
       def inspect(short_view: true)
