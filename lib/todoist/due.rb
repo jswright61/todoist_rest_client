@@ -1,6 +1,22 @@
 class Todoist
-  RECURRING_REGEX = /ev(?:ery)?\s+(\d+)\s+(minutes|hours|days|weeks|months|years)/i
-  HOURS_PER_UNIT = {"minutes" => 1 / 60.0, "hours" => 1.0, "days" => 24.0, "weeks" => 24.0 * 7, "months" => 24.0 * 30, "years" => 24.0 * 365.25}.freeze
+  # The recurrences Due#bump understands. It accepts every form Todoist accepts, not just
+  # the preferred style: "every" or "ev", "every!", singular or plural units, a bare unit
+  # ("every day"), and ordinals ("every 15th"). Utilities.normalize_due_string rewrites
+  # these to the preferred style ("ev 3 days", "ev day", "ev 15").
+  #
+  # "ev n" with no unit means day n of every month, so only 1-31 match; "ev 35" is almost
+  # certainly "ev 35 days" with the unit left off, and is rejected.
+  RECURRING_REGEX = /
+    \A\s*ev(?:ery)?!?\s+
+    (?:
+      (?:(?<num>\d+)\s+)?(?<unit>minute|hour|day|week|month|year)s?\b  # ev 3 days, ev day
+    |
+      (?<day_of_month>3[01]|[12]\d|[1-9])(?:st|nd|rd|th)?\b            # ev 15, every 15th
+    )
+    (?:\s+(?:at\b|starting\b|ending\b|\d{1,2}(?::\d\d)?\s*[ap]m\b|\d{1,2}:\d\d\b).*)?  # time and date-range clauses
+    \s*\z
+  /xi
+  HOURS_PER_UNIT = {"minute" => 1 / 60.0, "hour" => 1.0, "day" => 24.0, "week" => 24.0 * 7, "month" => 24.0 * 30, "year" => 24.0 * 365.25}.freeze
 
   Due = Struct.new(:date_obj, :date, :lang, :is_recurring, :string, :timezone, keyword_init: true) do
     attr_accessor :orig_date_str
@@ -38,7 +54,9 @@ class Todoist
         TodoistRestClient.logger.error { "Cannot parse the string of this due obj: #{string}" }
         return nil
       end
-      hours = mm[1].to_i * HOURS_PER_UNIT.fetch(mm[2].downcase)
+      return bump_to_day_of_month(mm[:day_of_month].to_i) if mm[:day_of_month]
+
+      hours = (mm[:num] || 1).to_i * HOURS_PER_UNIT.fetch(mm[:unit].downcase)
       if date_obj.is_a?(Date) && hours % 24 == 0
         days = (hours / 24).to_i
         date_today = Todoist.today
@@ -52,6 +70,33 @@ class Todoist
           self.date_obj = Time.utc(bumped.year, bumped.month, bumped.day, bumped.hour, bumped.min)
           date_obj.strftime("%Y-%m-%dT%H:%M:%S")
         end
+      end
+    end
+
+    # Moves the due date to the next `day` of a month after today, keeping any time of day.
+    def bump_to_day_of_month(day)
+      target = next_day_of_month(day)
+      if date_obj.is_a?(Date)
+        if target > date_obj
+          self.date_obj = target
+          date_obj.to_s
+        end
+      else
+        bumped = Time.utc(target.year, target.month, target.day, date_obj.hour, date_obj.min)
+        if bumped > date_obj
+          self.date_obj = bumped
+          date_obj.strftime("%Y-%m-%dT%H:%M:%S")
+        end
+      end
+    end
+
+    # The first date after `after` that falls on `day` of its month. A day past the end of
+    # a short month lands on that month's last day, as Todoist does with "ev 31".
+    def next_day_of_month(day, after = Todoist.today)
+      [after, after.next_month].each do |month|
+        last = Date.new(month.year, month.month, -1).day
+        candidate = Date.new(month.year, month.month, [day, last].min)
+        return candidate if candidate > after
       end
     end
 
