@@ -41,10 +41,12 @@ class TodoistRestClient
   attr_accessor :jsw_skip_pry, :req, :paged_reqs
   attr_reader :responses, :request_history, :stats_paginated
 
-  def initialize(bearer_token)
+  # requestor_options go to RestRequestor, for example retry_time_limit: 0 to fail at once
+  # and leave retrying to the caller.
+  def initialize(bearer_token, **requestor_options)
     @auth = "Bearer #{bearer_token}"
     @responses = []
-    @req = RestRequestor.new
+    @req = RestRequestor.new(**requestor_options)
     @paged_reqs = []
     @request_history = []
     @stats_paginated = []

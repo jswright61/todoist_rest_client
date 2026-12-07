@@ -10,6 +10,11 @@ class TodoistRestClientTest < Minitest::Test
     assert_equal "Bearer mytoken", client.instance_variable_get(:@auth)
   end
 
+  def test_passes_requestor_options_to_rest_requestor
+    client = TodoistRestClient.new("mytoken", retry_time_limit: 0)
+    assert_equal 0, client.req.options[:retry_time_limit]
+  end
+
   def test_default_logger_is_stdout
     TodoistRestClient.instance_variable_set(:@logger, nil)
     assert_instance_of Logger, TodoistRestClient.logger

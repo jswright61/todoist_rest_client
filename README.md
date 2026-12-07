@@ -24,6 +24,12 @@ td = TodoistRestClient.new(ENV["TODOIST_TOKEN"])
 
 The token is required. Retrieve it from [Todoist integrations settings](https://app.todoist.com/app/settings/integrations/developer).
 
+Any other keyword arguments go to the underlying [RestRequestor](https://github.com/jswright61/rest_requestor). For example, to fail at once instead of retrying transient failures, and leave retrying to the caller:
+
+```ruby
+td = TodoistRestClient.new(ENV["TODOIST_TOKEN"], retry_time_limit: 0)
+```
+
 ### Logger
 
 Defaults to stdout. Override before or after initialization:
